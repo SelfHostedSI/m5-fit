@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "m5-fit"
+version = "1.0.0"
+description = "Zero-dependency Apple Silicon unified-memory and LLM decode roofline calculator."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+authors = [{ name = "Steven Kramp" }]
+dependencies = []
+
+[project.urls]
+Homepage = "https://www.stevenkramp.de/lab/m5-memory-calculator/"
+Repository = "https://github.com/SelfHostedSI/m5-fit"
+
+[project.scripts]
+m5-fit = "m5_fit:main"
+[tool.setuptools]
+py-modules = ["m5_fit"]
