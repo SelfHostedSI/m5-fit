@@ -4,6 +4,13 @@ Zero-dependency Python 3.13 CLI to calculate unified-memory footprint, FP16/Q8/Q
 
 - **Interactive web companion:** [Apple Silicon Memory & Roofline Calculator](https://www.stevenkramp.de/lab/m5-memory-calculator/)
 - **Bare-metal calibration data:** [Mistral 5 Flash 422B (MXFP4) on 512 GB M5 Ultra](https://www.stevenkramp.de/lab/mistral-5-flash-422b-m5-ultra/)
+- **YouTube walkthrough (4:51):** [Apple M5 Ultra 512GB Local LLM Test: 422B Model, 0 Swap, 35 tok/s](https://youtu.be/58EFBd-KIh4)
+
+## Benchmark Walkthrough (YouTube)
+
+[![Watch on YouTube: Apple M5 Ultra 512GB Local LLM Test: 422B Model, 0 Swap, 35 tok/s](https://i.ytimg.com/vi/58EFBd-KIh4/maxresdefault.jpg)](https://youtu.be/58EFBd-KIh4)
+
+*Watch the 4:51 bare-metal walkthrough on [@SelfHostedSI](https://www.youtube.com/@SelfHostedSI): `244.2 GiB` RSS, `0 MiB` swap, `19.18 -> 35.46 tok/s` (`1.85×`) with MTP, `16/16` bit-identical runs, and `481 ms` Pixtral image encode.*
 
 ## Quick Start
 
