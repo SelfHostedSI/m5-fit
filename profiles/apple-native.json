@@ -1,0 +1,22 @@
+{
+  "fixture_digest": "54eeb63ff1296ab5e6a826a2ee22410ea64a761085b331acb721a9a297194c47",
+  "installed_bytes": 55000000000,
+  "model_digest": "7207a02f026c09bfc355a6ce472883f263822c82bd3df16468d4a8d2d8794b95",
+  "peak_gpu_bytes": 52312670208,
+  "peak_ram_bytes": 52312670208,
+  "profile_version": 1,
+  "release_id": "verification-1.0.0",
+  "runtime_digest": "6b6e994c5025a705ea883ee5b4ed4729667abc44a2011d39956ca3a389f65c4e",
+  "scratch_bytes": 4294967296,
+  "signature_ed25519": "dd3a5a96793778392f3e96834293b8c7844be5625424af2eaacb26a374003cbabb21db8009811ec483d224dce62d907dede6b52f82da509927257fed374b2e00",
+  "supported_arch": [
+    "arm64"
+  ],
+  "supported_os_builds": [
+    "26C62",
+    "27.3",
+    "27.2",
+    "26.4"
+  ],
+  "target": "apple-native"
+}

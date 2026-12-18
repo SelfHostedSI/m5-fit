@@ -1,0 +1,23 @@
+{
+  "fixture_digest": "54eeb63ff1296ab5e6a826a2ee22410ea64a761085b331acb721a9a297194c47",
+  "installed_bytes": 55000000000,
+  "model_digest": "7207a02f026c09bfc355a6ce472883f263822c82bd3df16468d4a8d2d8794b95",
+  "peak_gpu_bytes": 52312670208,
+  "peak_ram_bytes": 16000000000,
+  "profile_version": 1,
+  "release_id": "verification-1.0.0",
+  "runtime_digest": "6b6e994c5025a705ea883ee5b4ed4729667abc44a2011d39956ca3a389f65c4e",
+  "scratch_bytes": 4294967296,
+  "signature_ed25519": "e80af2e9d55d2b75091f5f0669febf639e485c181ec18fefdf025119126a438c8b778fa4e46d1833ea591048a3ee793fe928e4b369e11cfc3d696104ffebb609",
+  "supported_arch": [
+    "x86_64",
+    "amd64",
+    "aarch64"
+  ],
+  "supported_os_builds": [
+    "24.04",
+    "22.04",
+    "6.8"
+  ],
+  "target": "linux-nvidia"
+}
