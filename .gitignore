@@ -5,3 +5,5 @@ dist/
 build/
 *.egg-info/
 .DS_Store
+.issuer_dev_key.json
+*.key.json

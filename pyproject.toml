@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "m5-fit"
-version = "1.0.0"
-description = "Zero-dependency Apple Silicon unified-memory and LLM decode roofline calculator."
+version = "1.1.0"
+description = "Zero-dependency Apple Silicon unified-memory roofline calculator and F01–F15 pre-flight compatibility gate."
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -21,3 +21,7 @@ Repository = "https://github.com/SelfHostedSI/m5-fit"
 m5-fit = "m5_fit:main"
 [tool.setuptools]
 py-modules = ["m5_fit"]
+packages = ["m5fit"]
+
+[tool.setuptools.data-files]
+"share/m5-fit/profiles" = ["profiles/*.json"]

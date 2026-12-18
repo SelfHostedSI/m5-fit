@@ -11,10 +11,16 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import sys
 from dataclasses import asdict, dataclass
+from pathlib import Path
 
-__version__ = "1.0.0"
+_SELF_DIR = str(Path(__file__).resolve().parent)
+if _SELF_DIR not in sys.path:
+    sys.path.insert(0, _SELF_DIR)
+
+__version__ = "1.1.0"
 
 QUANT_BPW: dict[str, float] = {
     "fp16": 16.0,
@@ -131,7 +137,100 @@ def calculate_fit(
     )
 
 
+def _default_profile_path(target: str | None) -> Path:
+    from m5fit.probes import detect_target
+
+    resolved = target or detect_target()
+    local_path = Path(__file__).resolve().parent / "profiles" / f"{resolved}.json"
+    if local_path.is_file():
+        return local_path
+    return Path(sys.prefix) / "share" / "m5-fit" / "profiles" / f"{resolved}.json"
+
+
+def _run_check_cli(argv: list[str]) -> int:
+    from m5fit.gate import EXIT_INVALID_SIGNATURE, run_check_mode, verify_receipt_for_purchase
+    from m5fit.keys import DEFAULT_ISSUER_PUBKEY_HEX
+
+    ap = argparse.ArgumentParser(description="m5-fit Pre-Flight Compatibility Gate (F01–F15)")
+    ap.add_argument("--check", action="store_true", help="Run F01–F15 compatibility gate")
+    ap.add_argument("--verify-receipt", type=Path, default=None, help="Verify a signed GREEN compatibility receipt")
+    ap.add_argument("--target", choices=["apple-native", "linux-nvidia"], default=None)
+    ap.add_argument("--offline", action="store_true", help="Verify offline installation bundle readiness")
+    ap.add_argument("--json", action="store_true", help="Output structured JSON")
+    ap.add_argument("--receipt-out", type=Path, default=None, help="Optional path to write Zero-PII receipt JSON")
+    ap.add_argument("--profile", type=Path, default=None, help="Path to signed release profile JSON")
+    ap.add_argument("--pubkey-hex", default=None, help="Override Ed25519 issuer public key (hex)")
+    ap.add_argument("--challenge-nonce", default=None, help="Optional single-use challenge nonce")
+    ap.add_argument("--expected-release-id", default=None, help="Optional expected release_id for receipt verification")
+    ap.add_argument("--expected-target", choices=["apple-native", "linux-nvidia"], default=None)
+    ap.add_argument("--expected-profile-digest", default=None, help="Optional expected profile SHA-256 hex digest")
+    ap.add_argument("--input-dir", type=Path, default=None, help="Optional read-only input directory probe")
+    ap.add_argument("--output-dir", type=Path, default=None, help="Optional separate output directory probe")
+    args = ap.parse_args(argv)
+
+    pubkey = args.pubkey_hex or os.environ.get("M5_FIT_PUBKEY_HEX") or DEFAULT_ISSUER_PUBKEY_HEX
+
+    if args.verify_receipt is not None:
+        try:
+            receipt = json.loads(args.verify_receipt.read_text(encoding="utf-8"))
+        except Exception as exc:
+            out = {"ok": False, "purchase_allowed": False, "exit_code": EXIT_INVALID_SIGNATURE, "reason": f"UNREADABLE_RECEIPT:{type(exc).__name__}"}
+            if args.json:
+                print(json.dumps(out, indent=2))
+            else:
+                print(f"INVALID_RECEIPT: {out['reason']}", file=sys.stderr)
+            return EXIT_INVALID_SIGNATURE
+        allowed, rc, reason = verify_receipt_for_purchase(
+            receipt,
+            pubkey_hex=pubkey,
+            expected_challenge=args.challenge_nonce,
+            expected_release_id=args.expected_release_id,
+            expected_target=args.expected_target,
+            expected_profile_digest=args.expected_profile_digest,
+        )
+        out = {"ok": allowed, "purchase_allowed": allowed, "exit_code": rc, "reason": reason}
+        if args.json:
+            print(json.dumps(out, indent=2))
+        else:
+            print(f"receipt_verify={reason} purchase_allowed={allowed} exit_code={rc}")
+        return rc
+
+    profile_path = args.profile if args.profile is not None else _default_profile_path(args.target)
+    issuer_priv = os.environ.pop("M5_FIT_ISSUER_PRIVKEY_HEX", None) or None
+    try:
+        rc, report = run_check_mode(
+        target=args.target,
+        offline=args.offline,
+        profile_path=profile_path,
+        tool_path=Path(__file__).resolve(),
+        pubkey_hex=pubkey,
+        receipt_out=args.receipt_out,
+        challenge_nonce=args.challenge_nonce,
+        issuer_privkey_hex=issuer_priv,
+        input_dir=args.input_dir,
+            output_dir=args.output_dir,
+        )
+    except ValueError as exc:
+        err = {"schema_version": 1, "ok": False, "status": "RED", "exit_code": 20, "error": str(exc)}
+        if args.json:
+            print(json.dumps(err, indent=2))
+        else:
+            print(f"INVALID_CHECK_INPUT: {exc}", file=sys.stderr)
+        return 20
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(f"m5-fit --check | target={report.get('target')} | status={report.get('status')} | exit={rc}")
+        for fid, res in sorted(report.get("checks", {}).items()):
+            print(f"  [{res:4s}] {fid}")
+    return rc
+
+
 def main(argv: list[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if "--check" in raw_argv or "--verify-receipt" in raw_argv:
+        return _run_check_cli(raw_argv)
+
     ap = argparse.ArgumentParser(description="Apple Silicon Unified Memory & Local LLM Fit Calculator")
     ap.add_argument("--version", action="version", version=f"m5-fit {__version__}")
     ap.add_argument("--params-b", type=float, required=True, help="Total parameters in billions (e.g. 422.2)")
@@ -144,7 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--kv-quant", default="fp16", choices=sorted(KV_BYTES_PER_ELEM))
     ap.add_argument("--extra-gib", type=float, default=0.0, help="MTP head + Vision mmproj GiB")
     ap.add_argument("--json", action="store_true")
-    args = ap.parse_args(argv)
+    args = ap.parse_args(raw_argv)
 
     try:
         res = calculate_fit(

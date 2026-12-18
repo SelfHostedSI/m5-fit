@@ -1,6 +1,10 @@
 # m5-fit
 
-Zero-dependency Python 3.13 CLI to calculate unified-memory footprint, FP16/Q8/Q4 KV-cache sizing, and memory-bandwidth decode ceilings for open-weight LLMs (7B to 1T+) across 64 GB to 1,024 GB Apple Silicon Macs.
+Zero-dependency Python 3.13 CLI to calculate unified-memory footprint, FP16/Q8/Q4 KV-cache sizing, and memory-bandwidth decode ceilings for open-weight LLMs (7B to 1T+) across 64 GB to 1,024 GB Apple Silicon Macs, plus an F01–F15 RFC 8032 Ed25519 pre-flight compatibility gate (`--check`).
+
+![m5-fit Obsidian & Sapphire Overview](./docs/preview.png)
+
+> **Want this on your own data?** Free hardware check: https://www.stevenkramp.de/check/?src=gh
 
 - **Interactive web companion:** [Apple Silicon Memory & Roofline Calculator](https://www.stevenkramp.de/lab/m5-memory-calculator/)
 - **Bare-metal calibration data:** [Mistral 5 Flash 422B (MXFP4) on 512 GB M5 Ultra](https://www.stevenkramp.de/lab/mistral-5-flash-422b-m5-ultra/)
@@ -20,6 +24,9 @@ python3 m5_fit.py --params-b 422.2 --active-b 24 --quant mxfp4 --ctx 32768 --ext
 
 # Machine-readable JSON output for CI or sizing scripts
 python3 m5_fit.py --params-b 35 --active-b 3 --quant oq6 --ctx 65536 --slots 4 --json
+
+# Run F01–F15 hardware & runtime compatibility pre-flight gate (Zero-PII receipt)
+python3 m5_fit.py --check --json
 ```
 
 ## Calibration Reference (Dual 512 GB Mac Studio M5 Ultra)
