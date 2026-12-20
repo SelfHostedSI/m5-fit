@@ -2,6 +2,18 @@
 
 Zero-dependency Python 3.13 CLI to calculate unified-memory footprint, FP16/Q8/Q4 KV-cache sizing, and memory-bandwidth decode ceilings for open-weight LLMs (7B to 1T+) across 64 GB to 1,024 GB Apple Silicon Macs, plus an F01–F15 RFC 8032 Ed25519 pre-flight compatibility gate (`--check`).
 
+## Estimate a four-slot workload offline
+
+Run from the repository root with Python 3.13. No model or hardware probe is needed.
+
+```bash
+python3.13 m5_fit.py --params-b 35 --active-b 3 --quant oq6 --ctx 65536 --slots 4 --json
+```
+
+The default geometry gives a 64 GiB KV cache and 93.98 GiB in total. The 64 GB tier reports `fits: false`.
+These are estimates. Check the actual layer count and KV heads for your model. For a negative control,
+add `--layers 0`. The calculator should exit with code 2 and emit no fit report.
+
 ![m5-fit Obsidian & Sapphire Overview](./docs/preview.png)
 
 > **Want this on your own data?** Free hardware check: https://www.stevenkramp.de/check/?src=gh
@@ -21,9 +33,6 @@ Zero-dependency Python 3.13 CLI to calculate unified-memory footprint, FP16/Q8/Q
 ```bash
 # Mistral 5 Flash 422B (MXFP4 + 12.5 GB MTP + 3.4 GB Pixtral Vision) at 32K context
 python3 m5_fit.py --params-b 422.2 --active-b 24 --quant mxfp4 --ctx 32768 --extra-gib 15.8
-
-# Machine-readable JSON output for CI or sizing scripts
-python3 m5_fit.py --params-b 35 --active-b 3 --quant oq6 --ctx 65536 --slots 4 --json
 
 # Run F01–F15 hardware & runtime compatibility pre-flight gate (Zero-PII receipt)
 python3 m5_fit.py --check --json
