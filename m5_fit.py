@@ -65,6 +65,12 @@ class FitResult:
     tiers: list[dict]
 
 
+def _finite_number(value: object) -> bool:
+    # Exclude booleans. Comparing with the finite endpoints also handles huge Python integers.
+    return (isinstance(value, (int, float)) and not isinstance(value, bool)
+            and -sys.float_info.max <= value <= sys.float_info.max)
+
+
 def calculate_fit(
     *,
     params_b: float,
@@ -79,17 +85,20 @@ def calculate_fit(
     os_reserve_gib_per_node: float = 24.0,
     extra_gib: float = 0.0,
 ) -> FitResult:
-    if not math.isfinite(params_b) or params_b <= 0:
+    if not _finite_number(params_b) or params_b <= 0:
         raise ValueError("params_b must be a finite number > 0")
     act = active_b if active_b is not None else params_b
-    if not math.isfinite(act) or act <= 0 or act > params_b:
+    if not _finite_number(act) or act <= 0 or act > params_b:
         raise ValueError("active_b must satisfy 0 < active_b <= params_b")
-    if context_tokens <= 0:
-        raise ValueError("context_tokens must be > 0")
-    if slots < 1:
-        raise ValueError("slots must be >= 1")
-    if not math.isfinite(extra_gib) or extra_gib < 0:
-        raise ValueError("extra_gib must be >= 0")
+    for name, value in (("context_tokens", context_tokens), ("slots", slots),
+                        ("layers", layers), ("kv_heads", kv_heads), ("head_dim", head_dim)):
+        if type(value) is not int or value < 1:
+            raise ValueError(f"{name} must be a positive integer")
+    for name, value in (("extra_gib", extra_gib), ("os_reserve_gib_per_node", os_reserve_gib_per_node)):
+        if not _finite_number(value) or value < 0:
+            raise ValueError(f"{name} must be a finite number >= 0")
+    if not isinstance(quant, str) or not isinstance(kv_quant, str):
+        raise ValueError("quant and kv_quant must be strings")
     q_key = quant.lower()
     if q_key not in QUANT_BPW:
         raise ValueError(f"Unsupported quant '{quant}'. Choose from: {sorted(QUANT_BPW)}")
@@ -101,10 +110,15 @@ def calculate_fit(
     weights_bytes = params_b * 1e9 * (bpw / 8.0)
     weights_gib = weights_bytes / (1024**3)
 
-    kv_bytes = layers * kv_heads * head_dim * 2 * KV_BYTES_PER_ELEM[kv_key] * context_tokens * slots
+    try:
+        kv_bytes = layers * kv_heads * head_dim * 2 * KV_BYTES_PER_ELEM[kv_key] * context_tokens * slots
+    except OverflowError as exc:
+        raise ValueError("KV-cache dimensions are too large") from exc
     kv_gib = kv_bytes / (1024**3)
     overhead_gib = 3.5 + extra_gib
     total_gib = weights_gib + kv_gib + overhead_gib
+    if not math.isfinite(total_gib):
+        raise ValueError("Estimated memory must be finite")
 
     active_weight_gb = act * 1e9 * (bpw / 8.0) / 1e9
     active_kv_gb = (kv_bytes / slots) / 1e9
@@ -112,6 +126,8 @@ def calculate_fit(
     tiers = []
     for name, ram_gb, bw_gbs, nodes, eff in APPLE_TIERS:
         usable_gib = (ram_gb * 0.9313) - (os_reserve_gib_per_node * nodes)
+        if not math.isfinite(usable_gib - total_gib):
+            raise ValueError("Estimated headroom must be finite")
         fits = total_gib <= usable_gib
         headroom = round(usable_gib - total_gib, 1)
         roofline_tps = round((bw_gbs * eff) / max(active_weight_gb + active_kv_gb, 0.1), 1)
@@ -240,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--slots", type=int, default=1)
     ap.add_argument("--layers", type=int, default=64)
     ap.add_argument("--kv-heads", type=int, default=8)
+    ap.add_argument("--head-dim", type=int, default=128, help="Elements per KV head (default 128)")
     ap.add_argument("--kv-quant", default="fp16", choices=sorted(KV_BYTES_PER_ELEM))
     ap.add_argument("--extra-gib", type=float, default=0.0, help="MTP head + Vision mmproj GiB")
     ap.add_argument("--json", action="store_true")
@@ -254,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
             slots=args.slots,
             layers=args.layers,
             kv_heads=args.kv_heads,
+            head_dim=args.head_dim,
             kv_quant=args.kv_quant,
             extra_gib=args.extra_gib,
         )
@@ -261,9 +279,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json:
-        print(json.dumps(asdict(res), indent=2))
+        print(json.dumps({**asdict(res), "head_dim": args.head_dim}, indent=2))
     else:
-        print(f"m5-fit | {res.params_b}B ({res.active_b}B active) @ {res.quant} | ctx={res.context_tokens} x {res.slots}")
+        print(f"m5-fit | {res.params_b}B ({res.active_b}B active) @ {res.quant} | ctx={res.context_tokens} x {res.slots} | head_dim={args.head_dim}")
         print(f"Weights: {res.weights_gib} GiB | KV Cache: {res.kv_cache_gib} GiB | Overhead: {res.runtime_overhead_gib} GiB | TOTAL: {res.total_gib} GiB")
         for t in res.tiers:
             mark = "FIT " if t["fits"] else "NO  "
