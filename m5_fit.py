@@ -256,6 +256,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--slots", type=int, default=1)
     ap.add_argument("--layers", type=int, default=64)
     ap.add_argument("--kv-heads", type=int, default=8)
+    ap.add_argument("--head-dim", type=int, default=128, help="Elements per KV head (default 128)")
     ap.add_argument("--kv-quant", default="fp16", choices=sorted(KV_BYTES_PER_ELEM))
     ap.add_argument("--extra-gib", type=float, default=0.0, help="MTP head + Vision mmproj GiB")
     ap.add_argument("--json", action="store_true")
@@ -270,6 +271,7 @@ def main(argv: list[str] | None = None) -> int:
             slots=args.slots,
             layers=args.layers,
             kv_heads=args.kv_heads,
+            head_dim=args.head_dim,
             kv_quant=args.kv_quant,
             extra_gib=args.extra_gib,
         )
@@ -277,9 +279,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     if args.json:
-        print(json.dumps(asdict(res), indent=2))
+        print(json.dumps({**asdict(res), "head_dim": args.head_dim}, indent=2))
     else:
-        print(f"m5-fit | {res.params_b}B ({res.active_b}B active) @ {res.quant} | ctx={res.context_tokens} x {res.slots}")
+        print(f"m5-fit | {res.params_b}B ({res.active_b}B active) @ {res.quant} | ctx={res.context_tokens} x {res.slots} | head_dim={args.head_dim}")
         print(f"Weights: {res.weights_gib} GiB | KV Cache: {res.kv_cache_gib} GiB | Overhead: {res.runtime_overhead_gib} GiB | TOTAL: {res.total_gib} GiB")
         for t in res.tiers:
             mark = "FIT " if t["fits"] else "NO  "
