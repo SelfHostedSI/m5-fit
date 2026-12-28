@@ -42,12 +42,13 @@ KV_BYTES_PER_ELEM: dict[str, float] = {
 
 # (tier name, total nominal GB, aggregate peak bandwidth GB/s, node count, effective decode bw efficiency)
 # Dual-Mac TB5 RDMA deducts macOS OS reserve independently per node and accounts for distributed communication overhead.
+# Apple lists 1.2 TB/s for the M5 Ultra and 819 GB/s for the M3 Ultra. Mixed tiers use the slower chip.
 APPLE_TIERS: list[tuple[str, float, float, int, float]] = [
     ("M4/M5 Max 64 GB", 64.0, 546.0, 1, 0.75),
     ("M4/M5 Max 128 GB", 128.0, 546.0, 1, 0.75),
     ("M3/M5 Ultra 256 GB", 256.0, 819.0, 1, 0.75),
-    ("M5 Ultra 512 GB", 512.0, 819.0, 1, 0.75),
-    ("2x M5 Ultra 1024 GB (TB5)", 1024.0, 819.0, 2, 0.72),
+    ("M5 Ultra 512 GB", 512.0, 1200.0, 1, 0.75),
+    ("2x M5 Ultra 1024 GB (TB5)", 1024.0, 1200.0, 2, 0.72),
 ]
 
 
