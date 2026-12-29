@@ -1,6 +1,17 @@
 # m5-fit
 
-Zero-dependency Python 3.13 CLI to calculate unified-memory footprint, FP16/Q8/Q4 KV-cache sizing, and memory-bandwidth decode ceilings for open-weight LLMs (7B to 1T+) across 64 GB to 1,024 GB Apple Silicon Macs, plus an F01–F15 RFC 8032 Ed25519 pre-flight compatibility gate (`--check`).
+m5-fit estimates whether an open-weight LLM fits into the unified memory of an Apple Silicon Mac, and how fast it can decode there. It runs offline with the Python standard library.
+
+![Unified memory capacity for local LLMs, 2x 512 GB M5 Ultra](./docs/obsidian-unified-memory-capacity.png)
+
+| Setup | Consumer GPU | M5 Ultra |
+|---|---:|---:|
+| Dual M5 Ultra vs RTX 5090 | 32 GB | 1,024 GB |
+| Single M5 Ultra vs RTX 4090 | 24 GB | 512 GB |
+
+Hardware comparison of usable memory, 2x 512 GB M5 Ultra. Capacity decides which models run locally.
+
+Zero-dependency Python 3.13 CLI to calculate unified-memory footprint, FP16/Q8/Q4 KV-cache sizing, and memory-bandwidth decode ceilings for open-weight LLMs (7B to 1T+) across 64 GB to 1,024 GB Apple Silicon Macs, plus an F01-F15 RFC 8032 Ed25519 pre-flight compatibility gate (`--check`).
 
 ## Estimate a four-slot workload offline
 
@@ -34,7 +45,7 @@ add `--layers 0`. The calculator should exit with code 2 and emit no fit report.
 # Mistral 5 Flash 422B (MXFP4 + 12.5 GB MTP + 3.4 GB Pixtral Vision) at 32K context
 python3 m5_fit.py --params-b 422.2 --active-b 24 --quant mxfp4 --ctx 32768 --extra-gib 15.8
 
-# Run F01–F15 hardware & runtime compatibility pre-flight gate (Zero-PII receipt)
+# Run F01-F15 hardware & runtime compatibility pre-flight gate (Zero-PII receipt)
 python3 m5_fit.py --check --json
 ```
 
@@ -55,3 +66,8 @@ python3 -B -W error -m unittest discover -s tests -v
 
 - **Dependencies:** None (Python 3.13 stdlib only)
 - **License:** MIT
+
+## Follow the measurements
+
+- Daily measurements on X: [@SelfHostedSI](https://x.com/SelfHostedSI)
+- Local AI audits and written consulting: [stevenkramp.de/lokale-ki](https://www.stevenkramp.de/lokale-ki/)
